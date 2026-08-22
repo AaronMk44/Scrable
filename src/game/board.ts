@@ -28,17 +28,29 @@ const SYMBOLS: Record<string, Premium> = {
   ".": null,
 };
 
-export const PREMIUMS: readonly Premium[][] = LAYOUT.map((row) =>
+export const PREMIUMS: readonly (readonly Premium[])[] = LAYOUT.map((row) =>
   [...row].map((symbol) => SYMBOLS[symbol] ?? null),
 );
 
+/**
+ * True only for a real square: both coordinates must be integers on the board.
+ * Placements arrive from network clients, so fractional and NaN coordinates are
+ * reachable input and must be rejected here rather than indexing off the grid.
+ */
 export function isInside(row: number, col: number): boolean {
-  return row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE;
+  return (
+    Number.isInteger(row) &&
+    Number.isInteger(col) &&
+    row >= 0 &&
+    row < BOARD_SIZE &&
+    col >= 0 &&
+    col < BOARD_SIZE
+  );
 }
 
 export function premiumAt(row: number, col: number): Premium {
   if (!isInside(row, col)) return null;
-  return PREMIUMS[row]![col]!;
+  return PREMIUMS[row]?.[col] ?? null;
 }
 
 export function createGrid(): Grid {
@@ -52,11 +64,27 @@ export function tileAt(grid: Grid, row: number, col: number): Tile | null {
   return grid[row]![col] ?? null;
 }
 
-/** Returns a copy of `grid` with `placements` applied. Never mutates the input. */
+/**
+ * Returns a copy of `grid` with `placements` applied. Never mutates the input.
+ *
+ * Throws on an off-board or already-occupied square rather than silently
+ * dropping or overwriting: either would corrupt the board while still scoring.
+ * Callers validate first (see `validatePlacement`), so a throw here is a bug,
+ * not a rejected move.
+ */
 export function withPlacements(grid: Grid, placements: Placement[]): Grid {
   const next: Grid = grid.map((row) => [...row]);
   for (const placement of placements) {
-    if (!isInside(placement.row, placement.col)) continue;
+    if (!isInside(placement.row, placement.col)) {
+      throw new Error(
+        `Placement at (${placement.row}, ${placement.col}) is off the board.`,
+      );
+    }
+    if (next[placement.row]![placement.col] != null) {
+      throw new Error(
+        `Square (${placement.row}, ${placement.col}) is already occupied.`,
+      );
+    }
     next[placement.row]![placement.col] = {
       letter: placement.letter.toUpperCase(),
       isBlank: placement.isBlank,
