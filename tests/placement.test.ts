@@ -65,6 +65,26 @@ test("accepts a gap bridged by an existing tile", () => {
   assert.equal(result.ok, true);
 });
 
+test("rejects a vertical placement with a gap not filled by existing tiles", () => {
+  // Column 11 is empty, so the square at (6,11) between the two tiles is a real gap.
+  const result = validatePlacement(gridWithCat(), [at(5, 11, "A"), at(7, 11, "B")]);
+  assert.equal(result.ok, false);
+  assert.match(result.ok ? "" : result.reason, /gap/i);
+});
+
+test("accepts a vertical gap bridged by an existing tile", () => {
+  // The A already at (7,8) fills the square between the two placed tiles.
+  const result = validatePlacement(gridWithCat(), [at(6, 8, "S"), at(8, 8, "S")]);
+  assert.equal(result.ok, true);
+  assert.equal(result.ok && result.axis, "vertical");
+});
+
+test("rejects a tile touching an existing tile only diagonally", () => {
+  const result = validatePlacement(gridWithCat(), [at(6, 6, "S")]);
+  assert.equal(result.ok, false);
+  assert.match(result.ok ? "" : result.reason, /connect/i);
+});
+
 test("rejects a floating placement that touches nothing", () => {
   const result = validatePlacement(gridWithCat(), [at(0, 0, "A"), at(0, 1, "B")]);
   assert.equal(result.ok, false);
@@ -84,6 +104,12 @@ test("a single tile adjacent to existing tiles is accepted", () => {
 
 test("rejects off-board coordinates", () => {
   const result = validatePlacement(gridWithCat(), [at(7, 15, "A")]);
+  assert.equal(result.ok, false);
+  assert.match(result.ok ? "" : result.reason, /off the board/i);
+});
+
+test("rejects negative coordinates", () => {
+  const result = validatePlacement(gridWithCat(), [at(-1, 7, "A")]);
   assert.equal(result.ok, false);
   assert.match(result.ok ? "" : result.reason, /off the board/i);
 });

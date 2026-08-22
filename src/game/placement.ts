@@ -6,7 +6,11 @@ export type PlacementResult =
   | { ok: true; axis: Axis }
   | { ok: false; reason: string };
 
-function fail(reason: string): PlacementResult {
+/**
+ * Narrower than `PlacementResult` on purpose: writing `ok: true` in a rejection
+ * path should be a compile error, not a silent accept.
+ */
+function fail(reason: string): { ok: false; reason: string } {
   return { ok: false, reason };
 }
 
