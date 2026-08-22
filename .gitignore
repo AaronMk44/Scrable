@@ -3,3 +3,4 @@ public/js/
 data/games/
 *.log
 .DS_Store
+playtest-shots/

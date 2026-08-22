@@ -209,6 +209,13 @@ export function attachSocketServer(
       if (!session?.code || !session.playerId) return;
       const game = registry.get(session.code);
       if (!game) return;
+      // Navigating from the lobby to the game page closes the old socket after
+      // the new one has already rejoined. Only mark the seat offline when no
+      // other live socket still holds it, or the player flickers as offline.
+      const stillHeld = [...sessions.values()].some(
+        (other) => other.playerId === session.playerId,
+      );
+      if (stillHeld) return;
       game.setConnected(session.playerId, false);
       broadcast(game);
     });
