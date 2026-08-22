@@ -47,11 +47,12 @@
 @layer components {
   .tile-face {
     @apply relative flex items-center justify-center rounded-[3px]
-           bg-tile text-felt-900 font-tile font-bold select-none
-           shadow-[0_1px_0_theme(--color-tile-edge),0_2px_4px_rgba(0,0,0,0.35)];
+           bg-tile text-felt-900 font-tile font-bold select-none;
 
     /* Bevel: lit from above, so a tile reads as a physical object on the board.
-       Inset shadows only — no borders, so tile boxes stay flush in the grid. */
+       Inset shadows only — no borders, so tile boxes stay flush in the grid.
+       This box-shadow is the single source of truth for the tile's depth; the
+       last two layers are the drop shadow the utility class used to supply. */
     background-image: linear-gradient(
       158deg,
       #fcefd4 0%,
@@ -206,7 +207,7 @@
   }
 
   .field::placeholder {
-    color: color-mix(in srgb, var(--color-board) 34%, transparent);
+    color: color-mix(in srgb, var(--color-board) 50%, transparent);
   }
 
   .field:focus {

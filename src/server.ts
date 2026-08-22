@@ -5,7 +5,19 @@ import { RoomRegistry } from "./game/rooms.ts";
 import { lanAddresses, serveStatic } from "./net/static.ts";
 import { attachSocketServer } from "./net/socket.ts";
 
-const PORT = Number(process.env.PORT ?? 3000);
+// Number("abc") is NaN and Number("") is 0; listen() on either silently binds a
+// random port, which looks like a working server on an address nobody was told
+// about. An empty PORT means "unset"; port 0 is never what a LAN host wants.
+const rawPort = process.env.PORT?.trim();
+const requestedPort = rawPort ? Number(rawPort) : 3000;
+const PORT =
+  Number.isInteger(requestedPort) && requestedPort >= 1 && requestedPort <= 65535
+    ? requestedPort
+    : 3000;
+if (PORT !== requestedPort) {
+  console.warn(`Ignoring invalid PORT "${process.env.PORT}" — using ${PORT}.`);
+}
+
 const PUBLIC_DIR = resolve(import.meta.dirname, "..", "public");
 
 async function main(): Promise<void> {
@@ -19,7 +31,16 @@ async function main(): Promise<void> {
 
   const handler = serveStatic(PUBLIC_DIR);
   const server = createServer((req, res) => {
-    void handler(req, res);
+    // Defence in depth: no throw inside the static handler may ever surface as
+    // an unhandled rejection, which Node 24 treats as fatal.
+    handler(req, res).catch((error: unknown) => {
+      console.error("Request failed:", error);
+      if (res.writableEnded) return;
+      if (!res.headersSent) {
+        res.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
+      }
+      res.end("Internal server error");
+    });
   });
 
   attachSocketServer(server, registry);

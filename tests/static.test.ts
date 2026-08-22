@@ -57,6 +57,20 @@ test("returns 404 for a missing file", async () => {
   });
 });
 
+test("returns 400 for a malformed URL and stays alive", async () => {
+  await withServer(async (base) => {
+    // `%` is not a valid escape sequence: decodeURIComponent throws URIError.
+    const bad = await fetch(`${base}/%`);
+    assert.equal(bad.status, 400);
+
+    // The handler must not have rejected — an unhandled rejection would take
+    // the whole process down. Prove the server is still serving.
+    const good = await fetch(`${base}/`);
+    assert.equal(good.status, 200);
+    assert.match(await good.text(), /hello/);
+  });
+});
+
 test("refuses to escape the root directory", async () => {
   await withServer(async (base) => {
     const response = await fetch(`${base}/../../package.json`);

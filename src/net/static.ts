@@ -26,8 +26,19 @@ export function serveStatic(root: string) {
     req: IncomingMessage,
     res: ServerResponse,
   ): Promise<void> {
-    const url = new URL(req.url ?? "/", "http://localhost");
-    let pathname = decodeURIComponent(url.pathname);
+    let pathname: string;
+    try {
+      const url = new URL(req.url ?? "/", "http://localhost");
+      pathname = decodeURIComponent(url.pathname);
+    } catch {
+      // A malformed escape sequence (`/%`) makes decodeURIComponent throw a
+      // URIError. That is a client error, not a missing file — and it must never
+      // escape this handler, or it becomes an unhandled rejection that kills the
+      // process for every player on the LAN.
+      res.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
+      res.end("Bad request");
+      return;
+    }
     if (pathname.endsWith("/")) pathname += "index.html";
 
     const target = resolve(join(base, normalize(pathname)));

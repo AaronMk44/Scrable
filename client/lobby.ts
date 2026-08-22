@@ -26,6 +26,12 @@ function requireName(): string | null {
   return name;
 }
 
+// Registered before connect() so a recovered connection always clears a stale
+// "can't reach the server" notice.
+socket.onStatusChange((status) => {
+  if (status === "open") showError("");
+});
+
 socket.on("joined", (message) => {
   if (message.type !== "joined") return;
   saveSession(message.code, message.playerId);
@@ -40,7 +46,9 @@ createButton.addEventListener("click", () => {
   const name = requireName();
   if (!name) return;
   showError("");
-  socket.send({ type: "create", name });
+  if (!socket.send({ type: "create", name })) {
+    showError("Not connected — retrying.");
+  }
 });
 
 joinButton.addEventListener("click", () => {
@@ -52,7 +60,9 @@ joinButton.addEventListener("click", () => {
     return;
   }
   showError("");
-  socket.send({ type: "join", code, name });
+  if (!socket.send({ type: "join", code, name })) {
+    showError("Not connected — retrying.");
+  }
 });
 
 codeInput.addEventListener("input", () => {
@@ -75,21 +85,23 @@ try {
 // If a previous game is still running, offer to walk straight back into it.
 const session = loadSession();
 if (session) {
-  const forget = document.createElement("button");
-  forget.textContent = "Forget it";
-  forget.className = "w-full text-xs text-board/40 underline";
-  forget.addEventListener("click", () => {
-    clearSession();
-    resume.remove();
-    forget.remove();
-  });
-  createButton.parentElement?.prepend(forget);
-
   const resume = document.createElement("button");
   resume.textContent = `Rejoin game ${session.code}`;
   resume.className = "btn-secondary w-full py-3";
   resume.addEventListener("click", () => {
     location.href = "/game.html";
   });
+
+  const forget = document.createElement("button");
+  forget.textContent = "Forget it";
+  forget.className = "w-full text-xs text-board/70 underline";
+  forget.addEventListener("click", () => {
+    clearSession();
+    resume.remove();
+    forget.remove();
+  });
+
+  // Prepend in reverse so the primary action ends up above the secondary one.
+  createButton.parentElement?.prepend(forget);
   createButton.parentElement?.prepend(resume);
 }

@@ -35,6 +35,7 @@ export class GameSocket {
   private statusHandlers: ((status: ConnectionStatus) => void)[] = [];
   private retryDelay = 500;
   private shouldReconnect = true;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private onReopen: (() => void) | null = null;
 
   /** Called after every successful (re)connection — used to replay `rejoin`. */
@@ -73,8 +74,14 @@ export class GameSocket {
       socket.addEventListener("close", () => {
         this.setStatus("closed");
         if (!this.shouldReconnect) return;
-        // Back off up to 5s so a downed server does not get hammered.
-        setTimeout(() => void this.connect().catch(() => {}), this.retryDelay);
+        // Back off up to 5s so a downed server does not get hammered. The timer
+        // id is kept so close() can cancel a pending retry, and the flag is
+        // re-checked on fire in case close() landed after the timer was armed.
+        this.retryTimer = setTimeout(() => {
+          this.retryTimer = null;
+          if (!this.shouldReconnect) return;
+          void this.connect().catch(() => {});
+        }, this.retryDelay);
         this.retryDelay = Math.min(this.retryDelay * 2, 5000);
       });
     });
@@ -90,14 +97,20 @@ export class GameSocket {
     this.statusHandlers.push(handler);
   }
 
-  send(message: ClientMessage): void {
-    if (this.socket?.readyState === WebSocket.OPEN) {
-      this.socket.send(JSON.stringify(message));
-    }
+  /** Returns false if the socket was not open, so callers can tell the user. */
+  send(message: ClientMessage): boolean {
+    const socket = this.socket;
+    if (!socket || socket.readyState !== WebSocket.OPEN) return false;
+    socket.send(JSON.stringify(message));
+    return true;
   }
 
   close(): void {
     this.shouldReconnect = false;
+    if (this.retryTimer !== null) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
     this.socket?.close();
   }
 
