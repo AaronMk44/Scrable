@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom"],
+    "types": [],
+    "noEmit": false,
+    "outDir": "public/js",
+    "rootDir": ".",
+    "declaration": false,
+    "sourceMap": true
+  },
+  "include": ["client/**/*.ts", "src/shared/**/*.ts", "src/game/board.ts"]
+}

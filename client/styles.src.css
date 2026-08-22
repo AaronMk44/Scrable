@@ -1,0 +1,336 @@
+@import "tailwindcss";
+
+@theme {
+  --color-felt-900: #14261c;
+  --color-felt-800: #1b3325;
+  --color-felt-700: #22412e;
+  --color-board: #f2e4c9;
+  --color-tile: #f5deb3;
+  --color-tile-edge: #d8bd8a;
+  --color-tw: #d9534f;
+  --color-dw: #eda0a0;
+  --color-tl: #3a7ca5;
+  --color-dl: #a9cce3;
+  --font-tile: "Georgia", "Times New Roman", serif;
+
+  /* The wood half of "wood and felt": the rack, and later the tray chrome. */
+  --color-wood-900: #2c1a0f;
+  --color-wood-700: #5a3a1f;
+  --color-wood-500: #8a5a2e;
+  --color-wood-300: #b8874c;
+
+  /* Humanist UI face. Local stacks only: a LAN game must render with no internet. */
+  --font-ui: "Candara", "Optima", "Gill Sans MT", "Segoe UI", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-ui);
+  }
+
+  ::selection {
+    background: var(--color-board);
+    color: var(--color-felt-900);
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--color-board);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .tile-face {
+    @apply relative flex items-center justify-center rounded-[3px]
+           bg-tile text-felt-900 font-tile font-bold select-none;
+
+    /* Bevel: lit from above, so a tile reads as a physical object on the board.
+       Inset shadows only — no borders, so tile boxes stay flush in the grid.
+       This box-shadow is the single source of truth for the tile's depth; the
+       last two layers are the drop shadow the utility class used to supply. */
+    background-image: linear-gradient(
+      158deg,
+      #fcefd4 0%,
+      var(--color-tile) 46%,
+      #e9cf9c 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      inset 1px 0 0 rgba(255, 255, 255, 0.35),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+      0 1px 0 var(--color-tile-edge),
+      0 2px 4px rgba(0, 0, 0, 0.35);
+  }
+
+  .tile-face[data-lifted="true"] {
+    @apply scale-110 z-50;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+      0 8px 16px rgba(0, 0, 0, 0.45);
+  }
+
+  /* The point value, tucked into the bottom-right corner like the real thing. */
+  .tile-pip {
+    position: absolute;
+    right: 0.16em;
+    bottom: 0.04em;
+    font-size: 0.36em;
+    font-weight: 700;
+    line-height: 1;
+    opacity: 0.72;
+  }
+
+  /* Felt: a woven-looking ground with a soft overhead light and grain. */
+  .felt {
+    background-color: var(--color-felt-900);
+    background-image:
+      radial-gradient(
+        ellipse 90% 55% at 50% -5%,
+        color-mix(in srgb, var(--color-board) 13%, transparent),
+        transparent 62%
+      ),
+      radial-gradient(
+        ellipse 75% 45% at 50% 105%,
+        rgba(0, 0, 0, 0.5),
+        transparent 60%
+      );
+  }
+
+  .felt::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.3;
+    mix-blend-mode: soft-light;
+    background-size: 170px 170px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='170' height='170' filter='url(%23f)'/%3E%3C/svg%3E");
+  }
+
+  /* A player's wooden tile rack. Grain is two overlaid stripe gradients,
+     the front lip is ::after so tiles appear seated behind it. */
+  .rack {
+    position: relative;
+    border-radius: 5px 5px 11px 11px;
+    padding: 0.7rem 0.7rem 1.15rem;
+    background-color: var(--color-wood-700);
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.17) 0 1px,
+        transparent 1px 6px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.06) 0 1px,
+        transparent 1px 15px
+      ),
+      linear-gradient(
+        180deg,
+        var(--color-wood-500) 0%,
+        var(--color-wood-700) 58%,
+        var(--color-wood-900) 100%
+      );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      inset 0 -2px 7px rgba(0, 0, 0, 0.55),
+      0 2px 0 rgba(0, 0, 0, 0.55),
+      0 18px 32px -10px rgba(0, 0, 0, 0.65);
+  }
+
+  .rack::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 2;
+    height: 1.25rem;
+    border-radius: 0 0 11px 11px;
+    background-image: linear-gradient(
+      180deg,
+      var(--color-wood-300) 0%,
+      var(--color-wood-700) 85%
+    );
+    box-shadow:
+      0 -4px 7px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+
+  .rack-tiles {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    gap: 0.2rem;
+  }
+
+  /* Wordmark tiles size off the viewport so eight of them always fit. */
+  .wm-tile {
+    --wm: clamp(1.55rem, 8.4vw, 2.75rem);
+    width: var(--wm);
+    height: var(--wm);
+    font-size: calc(var(--wm) * 0.56);
+    line-height: 1;
+    transform: rotate(var(--tilt, 0deg));
+    animation: tile-drop 460ms cubic-bezier(0.2, 0.9, 0.25, 1.12) both;
+    animation-delay: var(--delay, 0ms);
+  }
+
+  /* The felt panel. Deliberately a different radius from the buttons and
+     tiles — nothing here shares a corner value with anything else. */
+  .panel {
+    position: relative;
+    z-index: 1;
+    border-radius: 14px;
+    background-color: var(--color-felt-800);
+    background-image: radial-gradient(
+      ellipse 130% 80% at 50% 0%,
+      rgba(242, 228, 201, 0.055),
+      transparent 62%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.075),
+      0 22px 44px -14px rgba(0, 0, 0, 0.65);
+  }
+
+  .field {
+    @apply w-full bg-felt-700 px-4 py-3 text-board outline-none
+           ring-1 ring-white/10 transition;
+    border-radius: 8px;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.32);
+  }
+
+  .field::placeholder {
+    color: color-mix(in srgb, var(--color-board) 50%, transparent);
+  }
+
+  .field:focus {
+    @apply ring-2 ring-board/45;
+  }
+
+  /* Primary action carries the tile's own material and depresses on press. */
+  .btn-primary {
+    @apply w-full px-4 py-3 font-semibold text-felt-900 select-none;
+    border-radius: 8px;
+    background-image: linear-gradient(180deg, #fdf4e1 0%, var(--color-board) 100%);
+    box-shadow:
+      0 1px 0 var(--color-tile-edge),
+      0 8px 16px -6px rgba(0, 0, 0, 0.6);
+    transition:
+      transform 120ms ease,
+      filter 120ms ease,
+      box-shadow 120ms ease;
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.045);
+  }
+
+  .btn-primary:active {
+    transform: translateY(1px);
+    box-shadow:
+      0 0 0 var(--color-tile-edge),
+      0 3px 7px -3px rgba(0, 0, 0, 0.5);
+  }
+
+  .btn-secondary {
+    @apply shrink-0 px-5 font-semibold text-board ring-1 ring-white/10 select-none;
+    border-radius: 8px;
+    background-image: linear-gradient(
+      180deg,
+      var(--color-felt-700) 0%,
+      color-mix(in srgb, var(--color-felt-700) 82%, black) 100%
+    );
+    transition:
+      transform 120ms ease,
+      filter 120ms ease;
+  }
+
+  .btn-secondary:hover {
+    filter: brightness(1.16);
+  }
+
+  .btn-secondary:active {
+    transform: translateY(1px);
+  }
+}
+
+@keyframes tile-drop {
+  from {
+    transform: translateY(-1.3rem) rotate(var(--tilt, 0deg));
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) rotate(var(--tilt, 0deg));
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wm-tile {
+    animation: none;
+  }
+
+  .btn-primary,
+  .btn-secondary,
+  .field {
+    transition: none;
+  }
+}
+
+@layer utilities {
+  /* Tailwind stops at 12 columns; a Scrabble board needs 15. */
+  .grid-cols-15 {
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+  }
+}
+
+@layer components {
+  /* Zoom controls sit on the board, so they need to read against felt and tiles. */
+  .zoom-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 7px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--color-board);
+    background-color: rgba(8, 18, 13, 0.88);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 0 0 1px rgba(242, 228, 201, 0.22),
+      0 2px 8px rgba(0, 0, 0, 0.6);
+    transition: background-color 120ms ease, transform 120ms ease, opacity 200ms ease;
+  }
+  .zoom-btn:hover { background-color: rgba(8, 18, 13, 0.97); }
+  .zoom-btn:active { transform: scale(0.94); }
+  .zoom-btn:disabled { opacity: 0.35; }
+}
+
+/* Big-screen watch mode: the board carries the room, so scale the side panel's
+   type up to stay readable from across it, and centre the whole layout. */
+body[data-spectating="true"] {
+  display: flex;
+  align-items: center;
+  min-height: 100vh;
+}
+body[data-spectating="true"] > div {
+  width: 100%;
+  align-items: center;
+}
+@media (min-width: 1280px) {
+  body[data-spectating="true"] #panel { width: 23rem; }
+  body[data-spectating="true"] #panel .panel { padding: 1.5rem; }
+  body[data-spectating="true"] #panel li { font-size: 1.35rem; }
+  body[data-spectating="true"] #panel li .font-tile { font-size: 1.9rem; }
+  body[data-spectating="true"] #panel p { font-size: 1.05rem; }
+}
