@@ -1,5 +1,11 @@
 import { PREMIUMS } from "../src/game/board.ts";
-import { BOARD_SIZE, CENTRE, TILE_VALUES } from "../src/shared/constants.ts";
+import {
+  BOARD_SIZE,
+  CENTRE,
+  DEFAULT_TURN_SECONDS,
+  TILE_VALUES,
+  TURN_SECONDS_OPTIONS,
+} from "../src/shared/constants.ts";
 import type { Premium } from "../src/shared/types.ts";
 import type { ClientState } from "./state.ts";
 
@@ -76,7 +82,11 @@ export function renderBoard(root: HTMLElement, state: ClientState): void {
 export function renderRack(root: HTMLElement, state: ClientState): void {
   const rack = state.availableRack();
   if (rack.length === 0) {
-    root.innerHTML = `<span class="py-3 text-sm text-board/50">No tiles</span>`;
+    // In the lobby an empty rack is normal, so say why rather than "No tiles".
+    const waiting = state.view?.status === "lobby";
+    root.innerHTML = `<span class="py-3 text-sm text-board/45">${
+      waiting ? "Tiles are dealt when the game starts" : "No tiles left"
+    }</span>`;
     return;
   }
   root.innerHTML = rack
@@ -134,7 +144,9 @@ export function renderPanel(
           ? `${escapeHtml(e.words.join(", "))} <span class="opacity-60">+${e.score}</span>`
           : e.kind === "pass"
             ? '<span class="opacity-55">passed</span>'
-            : '<span class="opacity-55">swapped tiles</span>';
+            : e.kind === "timeout"
+              ? '<span class="opacity-55">ran out of time</span>'
+              : '<span class="opacity-55">swapped tiles</span>';
       return `<li class="flex justify-between gap-2 py-1 text-sm">
         <span class="shrink-0 truncate opacity-65">${escapeHtml(e.playerName)}</span>
         <span class="text-right">${detail}</span>
@@ -162,7 +174,10 @@ export function renderPanel(
         <span class="text-[0.7rem] font-semibold uppercase tracking-[0.2em] opacity-55">Game code</span>
         <span class="font-tile text-2xl font-bold tracking-[0.25em]">${escapeHtml(view.code)}</span>
       </div>
-      <p class="mb-3 text-sm ${state.isMyTurn ? "text-board" : "opacity-65"}">${turnLine}</p>
+      <div class="mb-3 flex items-baseline justify-between gap-2">
+        <p class="text-sm ${!spectating && state.isMyTurn ? "text-board" : "opacity-65"}">${turnLine}</p>
+        <span id="turn-clock" class="font-tile text-lg font-bold tabular-nums"></span>
+      </div>
       <ul class="space-y-1">${players}</ul>
       <p class="mt-3 border-t border-white/10 pt-3 text-sm opacity-60">
         ${view.tilesInBag} tiles left in the bag
@@ -204,12 +219,13 @@ export function renderResults(root: HTMLElement, state: ClientState): void {
 }
 
 export interface ControlActions {
+  /** `turnSeconds` is null when the host left the timer off. */
+  start(turnSeconds: number | null): void;
   play(): void;
   pass(): void;
   exchange(): void;
   shuffle(): void;
   recall(): void;
-  start(): void;
 }
 
 const PRIMARY = "btn-primary !w-auto";
@@ -226,15 +242,37 @@ export function renderControls(
   if (view.status === "lobby") {
     const isHost = view.players.find((p) => p.id === view.you)?.isHost;
     const enough = view.players.length >= 2;
+    const options = TURN_SECONDS_OPTIONS.map(
+      (secs) =>
+        `<option value="${secs}" ${secs === DEFAULT_TURN_SECONDS ? "selected" : ""}>${
+          secs < 60 ? `${secs} sec` : `${secs / 60} min`
+        }</option>`,
+    ).join("");
+
     root.innerHTML = isHost
-      ? `<button type="button" id="start" class="${PRIMARY}" ${enough ? "" : "disabled"}>
-           ${enough ? "Start game" : "Waiting for players…"}</button>
-         <p class="w-full text-center text-sm opacity-60">
-           Tell everyone the code <strong class="font-tile tracking-[0.2em]">${escapeHtml(view.code)}</strong></p>`
+      ? `<div class="flex w-full flex-col items-center gap-3">
+           <label class="flex items-center gap-2 text-sm">
+             <input type="checkbox" id="timer-on" class="h-4 w-4 accent-[var(--color-board)]" />
+             <span>Turn timer</span>
+           </label>
+           <select id="timer-secs" class="field !w-auto px-3 py-1.5 text-sm" disabled>${options}</select>
+           <button type="button" id="start" class="${PRIMARY}" ${enough ? "" : "disabled"}>
+             ${enough ? "Start game" : "Waiting for players…"}</button>
+           <p class="text-center text-sm opacity-60">
+             Tell everyone the code <strong class="font-tile tracking-[0.2em]">${escapeHtml(view.code)}</strong></p>
+         </div>`
       : `<p class="text-sm opacity-65">Waiting for the host to start…</p>
          <p class="w-full text-center text-sm opacity-45">Code
            <strong class="font-tile tracking-[0.2em]">${escapeHtml(view.code)}</strong></p>`;
-    root.querySelector("#start")?.addEventListener("click", actions.start);
+
+    const toggle = root.querySelector<HTMLInputElement>("#timer-on");
+    const secs = root.querySelector<HTMLSelectElement>("#timer-secs");
+    toggle?.addEventListener("change", () => {
+      if (secs) secs.disabled = !toggle.checked;
+    });
+    root.querySelector("#start")?.addEventListener("click", () => {
+      actions.start(toggle?.checked ? Number(secs?.value ?? DEFAULT_TURN_SECONDS) : null);
+    });
     return;
   }
 

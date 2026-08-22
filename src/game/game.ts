@@ -45,6 +45,8 @@ export interface GameSnapshot {
   log: MoveLogEntry[];
   results: FinalResult[] | null;
   updatedAt: number;
+  turnSeconds: number | null;
+  turnEndsAt: number | null;
 }
 
 function fail(reason: string): { ok: false; reason: string } {
@@ -63,6 +65,10 @@ export class Game {
   log: MoveLogEntry[] = [];
   results: FinalResult[] | null = null;
   updatedAt = Date.now();
+  /** Seconds allowed per turn. null means the host turned the clock off. */
+  turnSeconds: number | null = null;
+  /** When the current turn runs out, as epoch ms. Null when there is no clock. */
+  turnEndsAt: number | null = null;
 
   private dictionary: Dictionary;
 
@@ -93,17 +99,50 @@ export class Game {
     return player;
   }
 
-  start(): void {
+  start(turnSeconds: number | null = null): void {
     if (this.status !== "lobby") throw new Error("That game has already started.");
     if (this.players.length < MIN_PLAYERS) {
       throw new Error(`You need at least ${MIN_PLAYERS} players to start.`);
     }
+    this.turnSeconds =
+      turnSeconds && Number.isFinite(turnSeconds) && turnSeconds > 0
+        ? Math.floor(turnSeconds)
+        : null;
     for (const player of this.players) {
       player.rack = drawTiles(this.bag, RACK_SIZE);
     }
     this.status = "playing";
     this.turnIndex = 0;
+    this.restartTurnClock();
     this.touch();
+  }
+
+  /** Seconds left on the current turn, or null when there is no clock. */
+  secondsLeft(): number | null {
+    if (this.status !== "playing" || this.turnEndsAt === null) return null;
+    return Math.max(0, Math.ceil((this.turnEndsAt - Date.now()) / 1000));
+  }
+
+  /** True when the current player has run out of time. */
+  isOutOfTime(): boolean {
+    return this.turnEndsAt !== null && Date.now() >= this.turnEndsAt;
+  }
+
+  /** The clock ran out: the turn is forfeited as a pass. */
+  timeOut(): MoveResult {
+    const player = this.players[this.turnIndex];
+    if (this.status !== "playing" || !player) return fail("No turn is running.");
+    this.log.push({ playerName: player.name, kind: "timeout", words: [], score: 0 });
+    this.scorelessTurns += 1;
+    this.advanceTurn();
+    return { ok: true, score: 0, words: [] };
+  }
+
+  private restartTurnClock(): void {
+    this.turnEndsAt =
+      this.status === "playing" && this.turnSeconds !== null
+        ? Date.now() + this.turnSeconds * 1000
+        : null;
   }
 
   setConnected(playerId: string, connected: boolean): void {
@@ -233,6 +272,8 @@ export class Game {
       tilesInBag: this.bag.length,
       log: this.log,
       results: this.results,
+      turnSeconds: this.turnSeconds,
+      turnSecondsLeft: this.secondsLeft(),
     };
   }
 
@@ -249,6 +290,8 @@ export class Game {
       log: this.log,
       results: this.results,
       updatedAt: this.updatedAt,
+      turnSeconds: this.turnSeconds,
+      turnEndsAt: this.turnEndsAt,
     };
   }
 
@@ -265,6 +308,13 @@ export class Game {
     game.log = snapshot.log;
     game.results = snapshot.results;
     game.updatedAt = snapshot.updatedAt;
+    game.turnSeconds = snapshot.turnSeconds ?? null;
+    // A game reloaded from disk gives whoever is up a fresh full turn rather
+    // than a clock that expired while the server was down.
+    game.turnEndsAt =
+      game.status === "playing" && game.turnSeconds !== null
+        ? Date.now() + game.turnSeconds * 1000
+        : null;
     return game;
   }
 
@@ -308,11 +358,13 @@ export class Game {
       return;
     }
     this.turnIndex = (this.turnIndex + 1) % this.players.length;
+    this.restartTurnClock();
     this.touch();
   }
 
   private finish(wentOutPlayerId: string | null): void {
     this.status = "finished";
+    this.turnEndsAt = null;
 
     const leftovers = new Map<string, number>();
     for (const player of this.players) {

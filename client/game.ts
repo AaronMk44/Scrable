@@ -43,8 +43,8 @@ const socket = new GameSocket();
 
 // Declared before renderAll so the closure never sees it uninitialised.
 const actions: ControlActions = {
-  start(): void {
-    socket.send({ type: "start" });
+  start(turnSeconds: number | null): void {
+    socket.send({ type: "start", turnSeconds });
   },
   play(): void {
     if (state.pending.length === 0) return;
@@ -68,9 +68,38 @@ const actions: ControlActions = {
   },
 };
 
+// The clock ticks locally between server updates. It rewrites one text node,
+// never the board, so a countdown can never disturb a tile you are dragging.
+let clockDeadline: number | null = null;
+
+function paintClock(): void {
+  const el = document.querySelector<HTMLElement>("#turn-clock");
+  if (!el) return;
+  if (clockDeadline === null || state.view?.status !== "playing") {
+    el.textContent = "";
+    return;
+  }
+  const left = Math.max(0, Math.ceil((clockDeadline - Date.now()) / 1000));
+  const minutes = Math.floor(left / 60);
+  const seconds = left % 60;
+  el.textContent = `${minutes}:${String(seconds).padStart(2, "0")}`;
+  const urgent = left <= 10;
+  el.classList.toggle("text-tw", urgent);
+  el.classList.toggle("animate-pulse", urgent);
+}
+
+function syncClock(): void {
+  const left = state.view?.turnSecondsLeft ?? null;
+  clockDeadline = left === null ? null : Date.now() + left * 1000;
+  paintClock();
+}
+
+window.setInterval(paintClock, 250);
+
 function renderAll(): void {
   renderBoard(boardRoot, state);
   renderPanel(panelRoot, state, spectating);
+  paintClock();
   if (state.view?.status === "finished") renderResults(panelRoot, state);
   if (spectating) return;
   renderRack(rackRoot, state);
@@ -80,12 +109,14 @@ function renderAll(): void {
 socket.on("watching", (message) => {
   if (message.type !== "watching") return;
   state.setView(message.view);
+  syncClock();
   renderAll();
 });
 
 socket.on("joined", (message) => {
   if (message.type !== "joined") return;
   state.setView(message.view);
+  syncClock();
   renderAll();
 });
 
@@ -95,12 +126,15 @@ socket.on("state", (message) => {
   const wasMyTurn = state.isMyTurn;
   state.setView(message.view);
 
+  syncClock();
   const latest = message.view.log[message.view.log.length - 1];
   if (latest && message.view.log.length > previousLogLength && !wasMyTurn) {
     if (latest.kind === "play") {
       showToast(`${latest.playerName} played ${latest.words.join(", ")} for ${latest.score}`, "info");
     } else if (latest.kind === "pass") {
       showToast(`${latest.playerName} passed`, "info");
+    } else if (latest.kind === "timeout") {
+      showToast(`${latest.playerName} ran out of time`, "info");
     }
   }
   renderAll();
@@ -109,6 +143,7 @@ socket.on("state", (message) => {
 socket.on("gameOver", (message) => {
   if (message.type !== "gameOver") return;
   state.setView(message.view);
+  syncClock();
   renderAll();
   showToast("Game over", "info");
 });

@@ -7,6 +7,10 @@ export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 4;
 export const SCORELESS_TURN_LIMIT = 6;
 
+/** Turn-clock lengths the host can pick from, in seconds. */
+export const TURN_SECONDS_OPTIONS = [30, 60, 120, 180, 300] as const;
+export const DEFAULT_TURN_SECONDS = 120;
+
 export const TILE_VALUES: Readonly<Record<string, number>> = {
   A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1,
   J: 8, K: 5, L: 1, M: 3, N: 1, O: 1, P: 3, Q: 10, R: 1,

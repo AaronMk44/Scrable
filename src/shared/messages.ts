@@ -5,7 +5,7 @@ export type ClientMessage =
   | { type: "join"; code: string; name: string }
   | { type: "rejoin"; code: string; playerId: string }
   | { type: "watch"; code: string }
-  | { type: "start" }
+  | { type: "start"; turnSeconds?: number | null }
   | { type: "place"; tiles: Placement[] }
   | { type: "pass" }
   | { type: "exchange"; letters: string[] };
