@@ -71,6 +71,11 @@ export function extractWords(
   placements: Placement[],
   axis: Axis,
 ): FormedWord[] {
+  // A move always places at least one tile (`validatePlacement` rejects an empty
+  // list), so this is a contract violation rather than a real move — but return
+  // the empty result instead of reading off the end of the array.
+  if (placements.length === 0) return [];
+
   const merged = withPlacements(grid, placements);
   const placedKeys = new Set(placements.map((p) => `${p.row},${p.col}`));
   const isNew = (row: number, col: number) => placedKeys.has(`${row},${col}`);
@@ -78,6 +83,11 @@ export function extractWords(
   const found: FormedWord[] = [];
   const seen = new Set<string>();
 
+  // Start and end coordinates identify a run uniquely once it is 2+ tiles long,
+  // so this collapses any run reached twice. For a move that has passed
+  // `validatePlacement` the reads are already distinct — the perpendicular reads
+  // sit on distinct lines, and a run shorter than two tiles is dropped before it
+  // gets here — so this is an invariant guard, not a load-bearing filter.
   const push = (word: FormedWord | null) => {
     if (!word) return;
     const first = word.tiles[0]!;
