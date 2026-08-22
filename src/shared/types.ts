@@ -30,7 +30,7 @@ export interface PlayerView {
 
 export interface MoveLogEntry {
   playerName: string;
-  kind: "play" | "pass" | "exchange";
+  kind: "play" | "pass" | "exchange" | "timeout";
   words: string[];
   score: number;
 }
@@ -55,4 +55,8 @@ export interface GameView {
   tilesInBag: number;
   log: MoveLogEntry[];
   results: FinalResult[] | null;
+  /** Seconds allowed per turn, or null when the host turned the clock off. */
+  turnSeconds: number | null;
+  /** Seconds left on the current turn, or null when there is no clock. */
+  turnSecondsLeft: number | null;
 }

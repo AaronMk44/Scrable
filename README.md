@@ -24,6 +24,20 @@ phone or laptop browser. Everyone must be on the same Wi-Fi.
 3. Everyone else enters their name, types the code, and clicks **Join**.
 4. The person who created the game clicks **Start game** once 2–4 players have joined.
 
+### Turn timer (optional)
+
+Before starting, the host can tick **Turn timer** and pick 30 seconds, 1, 2, 3 or
+5 minutes. Leave it unticked and turns are untimed, exactly as before.
+
+With the clock on, everyone sees the same countdown, and it turns red for the
+last ten seconds. If it reaches zero the turn is forfeited like a pass — any
+tiles you had laid out come back to your rack and play moves on. The move list
+records it as "ran out of time".
+
+The server owns the clock, so nobody can stall it by closing a laptop, and a
+refresh shows the real time remaining rather than restarting it. Only the host
+sees the setting, and it is fixed once the game starts.
+
 ### Watch on a big screen
 
 Anyone can watch a game without taking a seat — useful for a TV or a spare

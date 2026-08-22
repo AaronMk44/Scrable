@@ -17,6 +17,8 @@ export function attachSocketServer(
 ): WebSocketServer {
   const wss = new WebSocketServer({ server });
   const sessions = new Map<WebSocket, Session>();
+  // One pending timeout per game, holding the current turn's deadline.
+  const turnTimers = new Map<string, NodeJS.Timeout>();
 
   const send = (socket: WebSocket, message: ServerMessage): void => {
     if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
@@ -26,8 +28,40 @@ export function attachSocketServer(
     send(socket, { type: "error", message });
   };
 
+  /**
+   * Arms the turn clock for whoever is up. The server owns the deadline, so a
+   * player cannot stall by closing their laptop or editing anything locally.
+   */
+  const scheduleTurnTimer = (game: Game): void => {
+    const existing = turnTimers.get(game.code);
+    if (existing) {
+      clearTimeout(existing);
+      turnTimers.delete(game.code);
+    }
+    if (game.status !== "playing" || game.turnEndsAt === null) return;
+
+    const delay = Math.max(0, game.turnEndsAt - Date.now()) + 50;
+    const timer = setTimeout(() => {
+      turnTimers.delete(game.code);
+      // Re-check on firing: the player may have moved just before the deadline.
+      if (game.status !== "playing" || !game.isOutOfTime()) {
+        scheduleTurnTimer(game);
+        return;
+      }
+      const result = game.timeOut();
+      if (result.ok) {
+        broadcast(game);
+        persist(game);
+      }
+    }, delay);
+    // Never let a pending turn clock hold the process open on shutdown.
+    timer.unref?.();
+    turnTimers.set(game.code, timer);
+  };
+
   /** Sends every connected player in `game` their own private view. */
   const broadcast = (game: Game): void => {
+    scheduleTurnTimer(game);
     const finished = game.status === "finished";
     for (const [socket, session] of sessions) {
       if (session.code !== game.code) continue;
@@ -141,7 +175,9 @@ export function attachSocketServer(
           fail(socket, "Only the host can start the game.");
           return;
         }
-        game.start();
+        game.start(
+          typeof message.turnSeconds === "number" ? message.turnSeconds : null,
+        );
         broadcast(game);
         persist(game);
         return;
