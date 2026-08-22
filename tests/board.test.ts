@@ -36,6 +36,11 @@ test("premium layout is symmetric under both diagonals", () => {
         premiumAt(BOARD_SIZE - 1 - row, BOARD_SIZE - 1 - col),
         `rotation differs at ${row},${col}`,
       );
+      assert.equal(
+        value,
+        premiumAt(row, BOARD_SIZE - 1 - col),
+        `horizontal mirror differs at ${row},${col}`,
+      );
     }
   }
 });
