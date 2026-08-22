@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>LAN Scrabble</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="felt min-h-full text-board antialiased">
+    <main
+      class="relative z-10 mx-auto flex min-h-screen max-w-md flex-col justify-center gap-9 p-6"
+    >
+      <header class="text-center">
+        <h1 aria-label="Scrabble" class="rack">
+          <span class="rack-tiles" aria-hidden="true">
+            <span class="tile-face wm-tile" style="--tilt: -1.8deg; --delay: 0ms">
+              S<span class="tile-pip">1</span>
+            </span>
+            <span class="tile-face wm-tile" style="--tilt: 1.2deg; --delay: 55ms">
+              C<span class="tile-pip">3</span>
+            </span>
+            <span class="tile-face wm-tile" style="--tilt: -0.6deg; --delay: 110ms">
+              R<span class="tile-pip">1</span>
+            </span>
+            <span class="tile-face wm-tile" style="--tilt: 1.6deg; --delay: 165ms">
+              A<span class="tile-pip">1</span>
+            </span>
+            <span class="tile-face wm-tile" style="--tilt: -1.1deg; --delay: 220ms">
+              B<span class="tile-pip">3</span>
+            </span>
+            <span class="tile-face wm-tile" style="--tilt: 0.7deg; --delay: 275ms">
+              B<span class="tile-pip">3</span>
+            </span>
+            <span class="tile-face wm-tile" style="--tilt: -1.5deg; --delay: 330ms">
+              L<span class="tile-pip">1</span>
+            </span>
+            <span class="tile-face wm-tile" style="--tilt: 1.0deg; --delay: 385ms">
+              E<span class="tile-pip">1</span>
+            </span>
+          </span>
+        </h1>
+        <p
+          class="mt-5 text-[0.7rem] font-medium tracking-[0.32em] text-board/70 uppercase"
+        >
+          Play across your network
+        </p>
+      </header>
+
+      <div class="panel space-y-4 p-6">
+        <label class="block text-sm font-medium text-board/85" for="name"
+          >Your name</label
+        >
+        <input id="name" class="field" maxlength="16" autocomplete="off" placeholder="e.g. Aaron" />
+
+        <button id="create" class="btn-primary">Create a new game</button>
+
+        <div class="flex items-center gap-3 text-[0.65rem] tracking-[0.3em] text-board/70">
+          <span class="h-px flex-1 bg-white/10"></span>OR<span
+            class="h-px flex-1 bg-white/10"
+          ></span>
+        </div>
+
+        <label class="block text-sm font-medium text-board/85" for="code"
+          >Game code</label
+        >
+        <div class="flex gap-2">
+          <input
+            id="code"
+            class="field font-tile text-center text-2xl tracking-[0.4em] uppercase"
+            maxlength="4"
+            autocomplete="off"
+            placeholder="CODE"
+          />
+          <button id="join" class="btn-secondary">Join</button>
+        </div>
+
+        <p id="error" class="min-h-5 text-sm text-dw" role="alert"></p>
+      </div>
+
+      <p class="text-center text-xs text-board/70">
+        Share the four-letter code with anyone on this network.
+      </p>
+    </main>
+
+    <script type="module" src="/js/client/lobby.js"></script>
+  </body>
+</html>
