@@ -1,6 +1,7 @@
 import { GameSocket, clearSession, loadSession } from "./net.ts";
 import { ClientState } from "./state.ts";
 import { attachDragAndDrop } from "./drag.ts";
+import { attachBoardZoom } from "./zoom.ts";
 import {
   askForExchange,
   renderBoard,
@@ -20,6 +21,9 @@ const boardRoot = document.querySelector<HTMLElement>("#board")!;
 const rackRoot = document.querySelector<HTMLElement>("#rack")!;
 const panelRoot = document.querySelector<HTMLElement>("#panel")!;
 const controlsRoot = document.querySelector<HTMLElement>("#controls")!;
+const viewportRoot = document.querySelector<HTMLElement>("#board-viewport")!;
+const paneRoot = document.querySelector<HTMLElement>("#board-pane")!;
+const zoomHint = document.querySelector<HTMLElement>("#zoom-hint")!;
 
 const state = new ClientState();
 const socket = new GameSocket();
@@ -109,7 +113,29 @@ socket.setReopenHandler(() => {
   if (session) socket.send({ type: "rejoin", code: session.code, playerId: session.playerId });
 });
 
-attachDragAndDrop({ boardRoot, rackRoot, state, onChange: renderAll });
+let hintTimer: number | undefined;
+const zoom = attachBoardZoom(viewportRoot, paneRoot, (scale) => {
+  const zoomed = scale > 1.01;
+  // Show the pan hint briefly on zoom, then get out of the way.
+  zoomHint.classList.toggle("hidden", !zoomed);
+  window.clearTimeout(hintTimer);
+  if (zoomed) hintTimer = window.setTimeout(() => zoomHint.classList.add("hidden"), 2200);
+  document.querySelector<HTMLButtonElement>("#zoom-out")!.disabled = !zoomed;
+  document.querySelector<HTMLButtonElement>("#zoom-reset")!.disabled = !zoomed;
+  document.querySelector<HTMLButtonElement>("#zoom-in")!.disabled = scale >= 3.99;
+});
+
+document.querySelector("#zoom-in")!.addEventListener("click", () => zoom.zoomBy(1.5));
+document.querySelector("#zoom-out")!.addEventListener("click", () => zoom.zoomBy(1 / 1.5));
+document.querySelector("#zoom-reset")!.addEventListener("click", () => zoom.reset());
+
+attachDragAndDrop({
+  boardRoot,
+  rackRoot,
+  state,
+  onChange: renderAll,
+  panEndedRecently: zoom.panEndedRecently,
+});
 
 try {
   await socket.connect();

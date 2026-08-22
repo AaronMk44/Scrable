@@ -7,6 +7,8 @@ export interface DragOptions {
   rackRoot: HTMLElement;
   state: ClientState;
   onChange: () => void;
+  /** True when the board was just panned, so the click should not place a tile. */
+  panEndedRecently?: () => boolean;
 }
 
 function squareAt(x: number, y: number): HTMLElement | null {
@@ -15,7 +17,7 @@ function squareAt(x: number, y: number): HTMLElement | null {
 }
 
 export function attachDragAndDrop(options: DragOptions): void {
-  const { boardRoot, rackRoot, state, onChange } = options;
+  const { boardRoot, rackRoot, state, onChange, panEndedRecently } = options;
   let ghost: HTMLElement | null = null;
   let highlighted: HTMLElement | null = null;
 
@@ -112,6 +114,8 @@ export function attachDragAndDrop(options: DragOptions): void {
   });
 
   boardRoot.addEventListener("click", (event) => {
+    // A drag that panned the zoomed board must not also drop a tile.
+    if (panEndedRecently?.()) return;
     const square = (event.target as HTMLElement).closest<HTMLElement>("[data-row][data-col]");
     if (!square || !state.isMyTurn) return;
     const row = Number(square.dataset["row"]);

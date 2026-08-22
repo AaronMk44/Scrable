@@ -12,11 +12,32 @@
   <body class="min-h-full bg-felt-900 text-board antialiased font-ui">
     <div class="mx-auto flex max-w-7xl flex-col gap-5 p-3 lg:flex-row lg:p-6">
       <section class="flex min-w-0 flex-1 flex-col items-center gap-4">
+        <!-- The board magnifies inside this frame. The frame itself never moves,
+             so the rack, scores and buttons stay exactly where they are. -->
         <div
-          id="board"
-          class="felt touch-manipulation grid aspect-square w-full max-w-[min(94vw,min(74vh,640px))]
-                 grid-cols-15 gap-[2px] rounded-lg p-[6px]"
-        ></div>
+          id="board-viewport"
+          class="felt relative aspect-square w-full max-w-[min(94vw,min(74vh,640px))]
+                 touch-none overflow-hidden rounded-lg"
+        >
+          <div id="board-pane" class="absolute inset-0 origin-top-left will-change-transform">
+            <div id="board" class="grid h-full w-full grid-cols-15 gap-[2px] p-[6px]"></div>
+          </div>
+
+          <div class="pointer-events-none absolute right-2 top-2 z-20 flex flex-col gap-1.5">
+            <button type="button" id="zoom-in" aria-label="Zoom in"
+              class="zoom-btn pointer-events-auto">+</button>
+            <button type="button" id="zoom-out" aria-label="Zoom out"
+              class="zoom-btn pointer-events-auto">&minus;</button>
+            <button type="button" id="zoom-reset" aria-label="Fit whole board"
+              class="zoom-btn pointer-events-auto text-[0.68em]">Fit</button>
+          </div>
+
+          <p id="zoom-hint"
+             class="pointer-events-none absolute bottom-2 left-1/2 z-20 hidden -translate-x-1/2
+                    rounded-full bg-black/55 px-3 py-1 text-[11px] text-board/90">
+            Drag to move around
+          </p>
+        </div>
 
         <div id="rack" class="rack touch-manipulation flex w-full max-w-[min(94vw,640px)] items-center justify-center gap-1.5"></div>
 
