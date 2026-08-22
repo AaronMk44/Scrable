@@ -1,4 +1,4 @@
-import { GameSocket, clearSession, loadSession, saveSession } from "./net.ts";
+import { GameSocket, clearSession, loadSession, saveSession, saveSpectatorSession } from "./net.ts";
 
 const nameInput = document.querySelector<HTMLInputElement>("#name")!;
 const codeInput = document.querySelector<HTMLInputElement>("#code")!;
@@ -63,6 +63,20 @@ joinButton.addEventListener("click", () => {
   if (!socket.send({ type: "join", code, name })) {
     showError("Not connected — retrying.");
   }
+});
+
+const watchButton = document.querySelector<HTMLButtonElement>("#watch")!;
+watchButton.addEventListener("click", () => {
+  const code = codeInput.value.trim().toUpperCase();
+  if (code.length !== 4) {
+    showError("Enter the game code you want to watch.");
+    codeInput.focus();
+    return;
+  }
+  showError("");
+  // A spectator needs no name and takes no seat.
+  saveSpectatorSession(code);
+  location.href = "/game.html";
 });
 
 codeInput.addEventListener("input", () => {

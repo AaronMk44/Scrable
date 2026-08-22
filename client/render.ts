@@ -91,7 +91,11 @@ export function renderRack(root: HTMLElement, state: ClientState): void {
     .join("");
 }
 
-export function renderPanel(root: HTMLElement, state: ClientState): void {
+export function renderPanel(
+  root: HTMLElement,
+  state: ClientState,
+  spectating = false,
+): void {
   const view = state.view;
   if (!view) return;
 
@@ -107,7 +111,15 @@ export function renderPanel(root: HTMLElement, state: ClientState): void {
           ${you ? '<span class="shrink-0 text-[10px] uppercase tracking-wider opacity-60">you</span>' : ""}
           ${p.isHost ? '<span class="shrink-0 text-[10px] uppercase tracking-wider opacity-45">host</span>' : ""}
         </span>
-        <span class="font-tile text-lg font-bold tabular-nums">${p.score}</span>
+        <span class="flex shrink-0 items-baseline gap-2">
+          ${
+            // A watcher cannot see anyone's letters, so show how many they hold.
+            spectating && view.status === "playing"
+              ? `<span class="text-[11px] opacity-45">${p.tileCount} tiles</span>`
+              : ""
+          }
+          <span class="font-tile text-lg font-bold tabular-nums">${p.score}</span>
+        </span>
       </li>`;
     })
     .join("");
@@ -135,12 +147,17 @@ export function renderPanel(root: HTMLElement, state: ClientState): void {
       ? "Waiting to start"
       : view.status === "finished"
         ? "Game over"
-        : state.isMyTurn
+        : !spectating && state.isMyTurn
           ? "Your turn"
           : `${escapeHtml(view.players.find((p) => p.id === view.currentPlayerId)?.name ?? "")} to play`;
 
+  const watchingBadge = spectating
+    ? '<p class="mb-3 text-center text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-board/45">Watching</p>'
+    : "";
+
   root.innerHTML = `
     <div class="panel p-4">
+      ${watchingBadge}
       <div class="mb-3 flex items-baseline justify-between gap-2">
         <span class="text-[0.7rem] font-semibold uppercase tracking-[0.2em] opacity-55">Game code</span>
         <span class="font-tile text-2xl font-bold tracking-[0.25em]">${escapeHtml(view.code)}</span>

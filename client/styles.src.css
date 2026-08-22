@@ -315,3 +315,22 @@
   .zoom-btn:active { transform: scale(0.94); }
   .zoom-btn:disabled { opacity: 0.35; }
 }
+
+/* Big-screen watch mode: the board carries the room, so scale the side panel's
+   type up to stay readable from across it, and centre the whole layout. */
+body[data-spectating="true"] {
+  display: flex;
+  align-items: center;
+  min-height: 100vh;
+}
+body[data-spectating="true"] > div {
+  width: 100%;
+  align-items: center;
+}
+@media (min-width: 1280px) {
+  body[data-spectating="true"] #panel { width: 23rem; }
+  body[data-spectating="true"] #panel .panel { padding: 1.5rem; }
+  body[data-spectating="true"] #panel li { font-size: 1.35rem; }
+  body[data-spectating="true"] #panel li .font-tile { font-size: 1.9rem; }
+  body[data-spectating="true"] #panel p { font-size: 1.05rem; }
+}

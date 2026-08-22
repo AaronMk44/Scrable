@@ -24,12 +24,30 @@ phone or laptop browser. Everyone must be on the same Wi-Fi.
 3. Everyone else enters their name, types the code, and clicks **Join**.
 4. The person who created the game clicks **Start game** once 2–4 players have joined.
 
+### Watch on a big screen
+
+Anyone can watch a game without taking a seat — useful for a TV or a spare
+laptop so everyone can see the board.
+
+Open the same address, type the game code, and click **Watch without playing**.
+That screen shows the board, scores, tile counts and the move list, at a larger
+size since it needs no rack. It never sees anyone's letters, and it cannot play,
+pass or swap — the server refuses any move from a watcher.
+
+Watchers do not count towards the 2-4 player limit, and you can have as many as
+you like.
+
 Different port: `PORT=4000 npm start`.
 
 ## Playing
 
 Drag tiles from your rack onto the board, or tap a tile then tap a square. Tiles stay
 recallable until you press **Play**.
+
+**Zooming the board.** The board magnifies inside its own frame, so the rack and
+buttons never move. Pinch with two fingers, use the `+` / `-` buttons in the
+board corner, or double-tap a spot. Drag with one finger to move around while
+zoomed, and press **Fit** to see the whole board again.
 
 - Every word you make — across and down — must be in the dictionary, or the move is
   rejected and your tiles come back. You do not lose your turn.

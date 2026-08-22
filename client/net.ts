@@ -4,11 +4,17 @@ const SESSION_KEY = "scrabble.session";
 
 export interface StoredSession {
   code: string;
+  /** Empty for a spectator, who holds no seat. */
   playerId: string;
+  spectator?: boolean;
 }
 
 export function saveSession(code: string, playerId: string): void {
   localStorage.setItem(SESSION_KEY, JSON.stringify({ code, playerId }));
+}
+
+export function saveSpectatorSession(code: string): void {
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ code, playerId: "", spectator: true }));
 }
 
 export function loadSession(): StoredSession | null {
@@ -16,7 +22,9 @@ export function loadSession(): StoredSession | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as StoredSession;
-    return parsed.code && parsed.playerId ? parsed : null;
+    if (!parsed.code) return null;
+    if (parsed.spectator) return parsed;
+    return parsed.playerId ? parsed : null;
   } catch {
     return null;
   }

@@ -7,6 +7,8 @@ import type { ClientMessage, ServerMessage } from "../shared/messages.ts";
 interface Session {
   code: string | null;
   playerId: string | null;
+  /** A spectator watches a game without holding a seat or seeing any rack. */
+  spectator: boolean;
 }
 
 export function attachSocketServer(
@@ -28,10 +30,13 @@ export function attachSocketServer(
   const broadcast = (game: Game): void => {
     const finished = game.status === "finished";
     for (const [socket, session] of sessions) {
-      if (session.code !== game.code || !session.playerId) continue;
+      if (session.code !== game.code) continue;
+      if (!session.playerId && !session.spectator) continue;
       send(socket, {
         type: finished ? "gameOver" : "state",
-        view: game.viewFor(session.playerId),
+        // A spectator has no player id, so viewFor returns an empty rack and
+        // every player as a tile count only. Nobody's letters are exposed.
+        view: game.viewFor(session.playerId ?? ""),
       });
     }
   };
@@ -116,6 +121,19 @@ export function attachSocketServer(
         return;
       }
 
+      case "watch": {
+        const game = registry.get(String(message.code ?? ""));
+        if (!game) {
+          fail(socket, "There is no game with that code.");
+          return;
+        }
+        session.code = game.code;
+        session.playerId = null;
+        session.spectator = true;
+        send(socket, { type: "watching", code: game.code, view: game.viewFor("") });
+        return;
+      }
+
       case "start": {
         const game = requireGame(socket, session);
         if (!game) return;
@@ -182,7 +200,7 @@ export function attachSocketServer(
   }
 
   wss.on("connection", (socket: WebSocket) => {
-    sessions.set(socket, { code: null, playerId: null });
+    sessions.set(socket, { code: null, playerId: null, spectator: false });
 
     socket.on("message", (data) => {
       const session = sessions.get(socket);

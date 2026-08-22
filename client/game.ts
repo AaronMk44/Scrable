@@ -16,6 +16,7 @@ import {
 
 const session = loadSession();
 if (!session) location.replace("/");
+const spectating = !!session?.spectator;
 
 const boardRoot = document.querySelector<HTMLElement>("#board")!;
 const rackRoot = document.querySelector<HTMLElement>("#rack")!;
@@ -24,6 +25,18 @@ const controlsRoot = document.querySelector<HTMLElement>("#controls")!;
 const viewportRoot = document.querySelector<HTMLElement>("#board-viewport")!;
 const paneRoot = document.querySelector<HTMLElement>("#board-pane")!;
 const zoomHint = document.querySelector<HTMLElement>("#zoom-hint")!;
+
+if (spectating) {
+  // A big-screen watcher has no tiles and no buttons, so give the board the room.
+  document.body.dataset["spectating"] = "true";
+  rackRoot.remove();
+  controlsRoot.remove();
+  viewportRoot.classList.remove("max-w-[min(94vw,min(74vh,640px))]");
+  viewportRoot.classList.add("max-w-[min(96vw,min(93vh,1400px))]");
+  // The page wrapper caps at 1280px, which would hold the board to ~844px on a
+  // 1080p screen. A watch-only screen has no rack to fit, so let it fill.
+  viewportRoot.closest(".max-w-7xl")?.classList.remove("max-w-7xl");
+}
 
 const state = new ClientState();
 const socket = new GameSocket();
@@ -57,11 +70,18 @@ const actions: ControlActions = {
 
 function renderAll(): void {
   renderBoard(boardRoot, state);
-  renderRack(rackRoot, state);
-  renderPanel(panelRoot, state);
+  renderPanel(panelRoot, state, spectating);
   if (state.view?.status === "finished") renderResults(panelRoot, state);
+  if (spectating) return;
+  renderRack(rackRoot, state);
   renderControls(controlsRoot, state, actions);
 }
+
+socket.on("watching", (message) => {
+  if (message.type !== "watching") return;
+  state.setView(message.view);
+  renderAll();
+});
 
 socket.on("joined", (message) => {
   if (message.type !== "joined") return;
@@ -110,7 +130,9 @@ socket.onStatusChange(renderConnectionBanner);
 
 // Replay `rejoin` after every connection, including automatic retries.
 socket.setReopenHandler(() => {
-  if (session) socket.send({ type: "rejoin", code: session.code, playerId: session.playerId });
+  if (!session) return;
+  if (spectating) socket.send({ type: "watch", code: session.code });
+  else socket.send({ type: "rejoin", code: session.code, playerId: session.playerId });
 });
 
 let hintTimer: number | undefined;
@@ -129,13 +151,15 @@ document.querySelector("#zoom-in")!.addEventListener("click", () => zoom.zoomBy(
 document.querySelector("#zoom-out")!.addEventListener("click", () => zoom.zoomBy(1 / 1.5));
 document.querySelector("#zoom-reset")!.addEventListener("click", () => zoom.reset());
 
-attachDragAndDrop({
-  boardRoot,
-  rackRoot,
-  state,
-  onChange: renderAll,
-  panEndedRecently: zoom.panEndedRecently,
-});
+if (!spectating) {
+  attachDragAndDrop({
+    boardRoot,
+    rackRoot,
+    state,
+    onChange: renderAll,
+    panEndedRecently: zoom.panEndedRecently,
+  });
+}
 
 try {
   await socket.connect();
