@@ -2,7 +2,9 @@
 <html lang="en" class="h-full">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <!-- Pinch-zoom stays enabled: a 15x15 board needs it on a phone. Drag is kept
+         safe by touch-action on the tiles and board, not by locking the viewport. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
     <title>LAN Scrabble</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/styles.css" />
@@ -12,11 +14,11 @@
       <section class="flex min-w-0 flex-1 flex-col items-center gap-4">
         <div
           id="board"
-          class="felt grid aspect-square w-full max-w-[min(94vw,min(74vh,640px))]
+          class="felt touch-manipulation grid aspect-square w-full max-w-[min(94vw,min(74vh,640px))]
                  grid-cols-15 gap-[2px] rounded-lg p-[6px]"
         ></div>
 
-        <div id="rack" class="rack flex w-full max-w-[min(94vw,640px)] items-center justify-center gap-1.5"></div>
+        <div id="rack" class="rack touch-manipulation flex w-full max-w-[min(94vw,640px)] items-center justify-center gap-1.5"></div>
 
         <div id="controls" class="flex flex-wrap items-center justify-center gap-2"></div>
       </section>

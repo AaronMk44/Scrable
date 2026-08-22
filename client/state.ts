@@ -9,11 +9,23 @@ export class ClientState {
   private rackOrder: string[] | null = null;
 
   setView(view: GameView): void {
-    // A fresh board from the server invalidates any half-built move.
+    const previous = this.view;
     this.view = view;
-    this.pending = [];
-    this.selectedRackIndex = null;
-    this.rackOrder = null;
+
+    // Only a real change to the game invalidates a half-built move. Plenty of
+    // updates arrive that do not: someone joining, a player dropping or
+    // reconnecting, a score refresh. Wiping tiles the player has already
+    // arranged on those would be maddening mid-turn.
+    const boardMoved = !previous || previous.log.length !== view.log.length;
+    const turnChanged = !previous || previous.currentPlayerId !== view.currentPlayerId;
+    const rackChanged =
+      !previous || [...previous.rack].sort().join("") !== [...view.rack].sort().join("");
+
+    if (boardMoved || turnChanged || rackChanged) {
+      this.pending = [];
+      this.selectedRackIndex = null;
+      this.rackOrder = null;
+    }
   }
 
   get isMyTurn(): boolean {
