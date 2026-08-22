@@ -283,3 +283,10 @@
     transition: none;
   }
 }
+
+@layer utilities {
+  /* Tailwind stops at 12 columns; a Scrabble board needs 15. */
+  .grid-cols-15 {
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+  }
+}

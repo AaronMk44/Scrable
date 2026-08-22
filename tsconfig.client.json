@@ -9,5 +9,5 @@
     "declaration": false,
     "sourceMap": true
   },
-  "include": ["client/**/*.ts", "src/shared/**/*.ts"]
+  "include": ["client/**/*.ts", "src/shared/**/*.ts", "src/game/board.ts"]
 }

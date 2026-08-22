@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>LAN Scrabble</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="min-h-full bg-felt-900 text-board antialiased font-ui">
+    <div class="mx-auto flex max-w-7xl flex-col gap-5 p-3 lg:flex-row lg:p-6">
+      <section class="flex min-w-0 flex-1 flex-col items-center gap-4">
+        <div
+          id="board"
+          class="felt grid aspect-square w-full max-w-[min(94vw,min(74vh,640px))]
+                 grid-cols-15 gap-[2px] rounded-lg p-[6px]"
+        ></div>
+
+        <div id="rack" class="rack flex w-full max-w-[min(94vw,640px)] items-center justify-center gap-1.5"></div>
+
+        <div id="controls" class="flex flex-wrap items-center justify-center gap-2"></div>
+      </section>
+
+      <aside id="panel" class="w-full shrink-0 space-y-4 lg:w-80"></aside>
+    </div>
+
+    <div id="toast" class="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3"></div>
+    <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4"></div>
+
+    <script type="module" src="/js/client/game.js"></script>
+  </body>
+</html>
